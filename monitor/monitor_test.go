@@ -1,8 +1,12 @@
 package monitor
 
 import (
+	"context"
 	"strings"
 	"testing"
+	"time"
+
+	"ai-monitoring/config"
 )
 
 func TestGetBootSummary(t *testing.T) {
@@ -72,5 +76,22 @@ func TestGetSystemState(t *testing.T) {
 
 	if len(state.Processes) > 5 {
 		t.Errorf("Expected at most 5 processes, got %d", len(state.Processes))
+	}
+}
+
+func TestStartContextStopsWhenCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	done := make(chan struct{})
+	go func() {
+		StartContext(ctx, &config.AppConfig{CheckInterval: time.Hour}, make(chan *SystemState))
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("StartContext did not stop after cancellation")
 	}
 }

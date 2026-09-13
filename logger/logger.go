@@ -23,16 +23,16 @@ func Init(debug bool) {
 	}
 
 	opts := &slog.HandlerOptions{Level: level}
-	stdoutHandler := slog.NewTextHandler(os.Stdout, opts)
+	stderrHandler := slog.NewTextHandler(os.Stderr, opts)
 
 	file, err := openLogFile()
 	if err == nil {
 		logFile = file
 		fileHandler := slog.NewTextHandler(file, opts)
-		slog.SetDefault(slog.New(slog.NewMultiHandler(stdoutHandler, fileHandler)))
+		slog.SetDefault(slog.New(slog.NewMultiHandler(stderrHandler, fileHandler)))
 		return
 	}
-	slog.SetDefault(slog.New(stdoutHandler))
+	slog.SetDefault(slog.New(stderrHandler))
 }
 
 // LogFilePath 기본 로그 파일 경로를 반환합니다. (~/.local/state/pcam/pcam.log)

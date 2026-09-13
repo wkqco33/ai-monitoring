@@ -65,7 +65,7 @@ var configSetCmd = &wcli.Command{
 		if err := config.WriteConfig(path); err != nil {
 			return err
 		}
-		rich.Println("[config] [green]%s[/green] set to [bold]%s[/bold] and saved to %s", key, value, path)
+		rich.Println("[config] [green]%s[/green] updated and saved to %s", key, path)
 		return nil
 	},
 }

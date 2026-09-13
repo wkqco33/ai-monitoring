@@ -16,7 +16,7 @@ func WriteConfig(path string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	data, err := marshalYAML(GlobalConfig)
+	data, err := marshalYAML(GlobalConfig, false)
 	if err != nil {
 		return err
 	}
@@ -25,7 +25,7 @@ func WriteConfig(path string) error {
 
 // DumpConfig는 현재 GlobalConfig를 사람이 읽을 수 있는 YAML 문자열로 반환합니다.
 func DumpConfig() (string, error) {
-	data, err := marshalYAML(GlobalConfig)
+	data, err := marshalYAML(GlobalConfig, true)
 	if err != nil {
 		return "", err
 	}
@@ -52,7 +52,13 @@ func SetConfig(key, value string) error {
 		if !f.CanSet() {
 			return fmt.Errorf("field %s is not settable", key)
 		}
+		previous := reflect.New(f.Type()).Elem()
+		previous.Set(f)
 		if err := setFieldByType(f, ft, value); err != nil {
+			return err
+		}
+		if err := validateField(key, f); err != nil {
+			f.Set(previous)
 			return err
 		}
 		return nil
@@ -105,7 +111,7 @@ func setFieldByType(f reflect.Value, ft reflect.StructField, value string) error
 
 // marshalYAML은 설정 구조체를 YAML 형태의 바이트로 직렬화합니다.
 // 값이 비어 있는(빈 문자열) 필드는 유효하지 않은 값으로 보고 생략합니다.
-func marshalYAML(target any) ([]byte, error) {
+func marshalYAML(target any, redactSecrets bool) ([]byte, error) {
 	v := reflect.ValueOf(target)
 	for v.Kind() == reflect.Ptr {
 		v = v.Elem()
@@ -128,9 +134,41 @@ func marshalYAML(target any) ([]byte, error) {
 		if !ok || val == "" {
 			continue
 		}
+		if redactSecrets && isSecretKey(key) {
+			val = "[REDACTED]"
+		}
 		sb.WriteString(fmt.Sprintf("%s: %s\n", key, val))
 	}
+
 	return []byte(sb.String()), nil
+}
+
+func isSecretKey(key string) bool {
+	key = strings.ToLower(key)
+	return strings.Contains(key, "key") || strings.Contains(key, "token") || strings.Contains(key, "password") || strings.Contains(key, "secret")
+}
+
+func validateField(key string, value reflect.Value) error {
+	switch key {
+	case "check_interval":
+		if value.Int() <= 0 {
+			return fmt.Errorf("%s must be positive", key)
+		}
+	case "cpu_threshold", "memory_threshold":
+		if value.Float() < 0 || value.Float() > 100 {
+			return fmt.Errorf("%s must be between 0 and 100", key)
+		}
+	case "cooldown_period":
+		if value.Int() < 0 {
+			return fmt.Errorf("%s must not be negative", key)
+		}
+	case "llm_provider":
+		provider := strings.ToLower(value.String())
+		if provider != "azure" && provider != "ollama" {
+			return fmt.Errorf("%s must be either azure or ollama", key)
+		}
+	}
+	return nil
 }
 
 // fieldValueString은 필드 값을 설정 파일 표현 문자열로 변환합니다.

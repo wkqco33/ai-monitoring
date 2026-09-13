@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"os"
 
 	"github.com/wkqco33/wcli"
@@ -20,8 +21,12 @@ var rootCmd = &wcli.Command{
 	Long:  "Automatically monitors PC state and uses LLM to analyze anomalies.",
 	PersistentPreRun: func(ctx *wcli.Context) error {
 		logger.Init(debug)
-		// 설정 파일이 없으면 기본값으로 동작하도록 로드 에러는 무시합니다.
-		_ = config.Load(configPath)
+		if err := config.Load(configPath); err != nil {
+			if configPath == config.GetDefaultConfigPath() && errors.Is(err, os.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
 		return nil
 	},
 }

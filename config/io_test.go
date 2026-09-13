@@ -89,3 +89,35 @@ func TestSetConfigUnknownKey(t *testing.T) {
 		t.Fatal("SetConfig() with unknown key: expected error")
 	}
 }
+
+func TestDumpConfigRedactsSecrets(t *testing.T) {
+	prev := *GlobalConfig
+	t.Cleanup(func() { *GlobalConfig = prev })
+
+	GlobalConfig.AzureOpenAIKey = "super-secret"
+	GlobalConfig.BotToken = "bot-secret"
+
+	got, err := DumpConfig()
+	if err != nil {
+		t.Fatalf("DumpConfig() error = %v", err)
+	}
+	if strings.Contains(got, "super-secret") || strings.Contains(got, "bot-secret") {
+		t.Fatalf("DumpConfig() exposed a secret: %s", got)
+	}
+	if strings.Count(got, "[REDACTED]") != 2 {
+		t.Errorf("DumpConfig() redaction count = %d, want 2", strings.Count(got, "[REDACTED]"))
+	}
+}
+
+func TestSetConfigRejectsUnsafeValue(t *testing.T) {
+	prev := *GlobalConfig
+	t.Cleanup(func() { *GlobalConfig = prev })
+
+	GlobalConfig.CPUThreshold = 80
+	if err := SetConfig("cpu_threshold", "101"); err == nil {
+		t.Fatal("SetConfig() accepted CPU threshold above 100")
+	}
+	if GlobalConfig.CPUThreshold != 80 {
+		t.Fatalf("SetConfig() changed value after rejection: got %v, want 80", GlobalConfig.CPUThreshold)
+	}
+}

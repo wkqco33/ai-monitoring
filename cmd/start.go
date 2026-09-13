@@ -1,8 +1,10 @@
 package cmd
 
 import (
-	"context"
+	"fmt"
 	"log/slog"
+	"os"
+	"strings"
 	"time"
 
 	"ai-monitoring/analyzer"
@@ -20,6 +22,7 @@ var (
 	cooldownPeriod  time.Duration
 	azureEndpoint   string
 	azureOpenAIKey  string
+	azureKeyFile    string
 	azureDeployment string
 	startFlags      *wcli.FlagSet
 )
@@ -48,6 +51,17 @@ var startCmd = &wcli.Command{
 		}
 		if startFlags.Changed("azure-key") {
 			cfg.AzureOpenAIKey = azureOpenAIKey
+			slog.Warn("passing API keys with --azure-key exposes them to the process list; use --azure-key-file or PCAM_AZURE_API_KEY")
+		}
+		if startFlags.Changed("azure-key-file") {
+			key, err := os.ReadFile(azureKeyFile)
+			if err != nil {
+				return err
+			}
+			cfg.AzureOpenAIKey = strings.TrimSpace(string(key))
+			if cfg.AzureOpenAIKey == "" {
+				return fmt.Errorf("azure key file %s is empty", azureKeyFile)
+			}
 		}
 		if startFlags.Changed("azure-deployment") {
 			cfg.AzureDeployment = azureDeployment
@@ -63,7 +77,11 @@ var startCmd = &wcli.Command{
 
 		// 부팅 로그 진단
 		rich.Println("[cyan]Waiting for network to stabilize (5s)...[/cyan]")
-		time.Sleep(5 * time.Second)
+		select {
+		case <-time.After(5 * time.Second):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
 
 		analysis, err := runBootDiagnosis(ctx, cfg)
 		if err != nil {
@@ -76,11 +94,12 @@ var startCmd = &wcli.Command{
 		}
 
 		triggerCh := make(chan *monitor.SystemState)
-		go monitor.Start(cfg, triggerCh)
+		go func() {
+			defer close(triggerCh)
+			monitor.StartContext(ctx, cfg, triggerCh)
+		}()
 
 		var lastAlert time.Time
-		runCtx := context.Background()
-
 		for state := range triggerCh {
 			if time.Since(lastAlert) < cfg.CooldownPeriod {
 				slog.Debug("Cooldown active, skipping analysis", "remaining", cfg.CooldownPeriod-time.Since(lastAlert))
@@ -93,7 +112,7 @@ var startCmd = &wcli.Command{
 				"memory", state.MemUsage)
 			lastAlert = time.Now()
 
-			analysis, err := analyzer.AnalyzeSystemState(runCtx, cfg, state)
+			analysis, err := analyzer.AnalyzeSystemState(ctx, cfg, state)
 			if err != nil {
 				rich.Println("[red]Failed to analyze system state: %v[/red]", err)
 				slog.Error("failed to analyze system state", "error", err)
@@ -121,5 +140,6 @@ func init() {
 	f.DurationVar(&cooldownPeriod, "cooldown", "C", 5*time.Minute, "Cooldown period for alerts")
 	f.StringVar(&azureEndpoint, "azure-endpoint", "e", "", "Azure OpenAI Endpoint URL")
 	f.StringVar(&azureOpenAIKey, "azure-key", "k", "", "Azure OpenAI API Key")
+	f.StringVar(&azureKeyFile, "azure-key-file", "", "", "Read the Azure OpenAI API key from a file")
 	f.StringVar(&azureDeployment, "azure-deployment", "D", "", "Azure OpenAI Deployment Name")
 }

@@ -157,10 +157,16 @@ cooldown_period: 5m
 - `--mem`, `-m`: 메모리 임계치
 - `--cooldown`, `-C`: 알림 쿨다운
 - `--azure-endpoint`, `-e`: Azure OpenAI 엔드포인트
-- `--azure-key`, `-k`: Azure OpenAI API 키
+- `--azure-key-file`: Azure OpenAI API 키 파일 경로 (권장)
+- `--azure-key`, `-k`: 호환성을 위한 레거시 옵션. 프로세스 목록에 노출될 수 있으므로 사용하지 마세요.
 - `--azure-deployment`, `-D`: Azure OpenAI 배포 이름
 
 CLI로 명시한 값은 설정 파일 값을 덮어씁니다.
+
+API 키는 환경변수(`PCAM_AZURE_API_KEY`), 권한이 제한된 설정 파일, 또는
+`--azure-key-file`을 사용하세요. `config show`와 `config set`의 성공 메시지는
+비밀값을 출력하지 않습니다. 명령 결과는 stdout, 진단 로그와 오류는 stderr로
+분리됩니다.
 
 ### `config` 옵션
 
@@ -264,6 +270,10 @@ task fmt
 task vet
 task tidy
 ```
+
+지원 범위는 Go 1.26 이상, Linux/macOS/Windows의 amd64 및 arm64 빌드입니다.
+Linux systemd 서비스 기능은 Linux에서만 지원됩니다. 릴리스는 태그된 커밋에서
+CI가 재현 가능한 바이너리와 SHA-256 체크섬을 생성합니다.
 
 개발 워크플로우(TDD)와 코드 스타일은 [`AGENTS.md`](AGENTS.md)를, 기여 절차는 [`CONTRIBUTING.md`](CONTRIBUTING.md)를 참고하세요.
 

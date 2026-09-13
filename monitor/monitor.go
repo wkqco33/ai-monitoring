@@ -1,6 +1,7 @@
 package monitor
 
 import (
+	"context"
 	"log/slog"
 	"sort"
 	"time"
@@ -94,10 +95,20 @@ func GetSystemState(topN int) (*SystemState, error) {
 
 // Start 모니터링 루프 시작
 func Start(cfg *config.AppConfig, triggerCh chan<- *SystemState) {
+	StartContext(context.Background(), cfg, triggerCh)
+}
+
+// StartContext runs the monitoring loop until ctx is cancelled.
+func StartContext(ctx context.Context, cfg *config.AppConfig, triggerCh chan<- *SystemState) {
 	ticker := time.NewTicker(cfg.CheckInterval)
 	defer ticker.Stop()
 
-	for range ticker.C {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
 		// 무거운 프로세스 정보 수집은 임계치 초과 시에만 수행해 부하를 줄입니다.
 		cpuUsage, memUsage, err := GetUsage()
 		if err != nil {
@@ -115,7 +126,11 @@ func Start(cfg *config.AppConfig, triggerCh chan<- *SystemState) {
 				slog.Error("프로세스 정보 수집 실패", "error", err)
 				continue
 			}
-			triggerCh <- state
+			select {
+			case triggerCh <- state:
+			case <-ctx.Done():
+				return
+			}
 		}
 	}
 }

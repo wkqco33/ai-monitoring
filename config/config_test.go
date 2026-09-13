@@ -94,3 +94,21 @@ func TestLoadFromEnvOverridesFile(t *testing.T) {
 		t.Errorf("CPUThreshold = %v, want env 70.0", GlobalConfig.CPUThreshold)
 	}
 }
+
+func TestValidateRejectsUnsafeValues(t *testing.T) {
+	cfg := &AppConfig{
+		CheckInterval:   10 * time.Second,
+		CPUThreshold:    101,
+		MemoryThreshold: 90,
+		LLMProvider:     "azure",
+	}
+	if err := Validate(cfg); err == nil {
+		t.Fatal("Validate() accepted CPU threshold above 100")
+	}
+
+	cfg.CPUThreshold = 90
+	cfg.LLMProvider = "unknown"
+	if err := Validate(cfg); err == nil {
+		t.Fatal("Validate() accepted an unknown provider")
+	}
+}

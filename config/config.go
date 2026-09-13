@@ -1,8 +1,10 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/wkqco33/wcli/config"
@@ -39,7 +41,35 @@ func Load(configPath string) error {
 		options = append(options, config.WithFiles(configPath))
 	}
 
-	return config.Load(GlobalConfig, options...)
+	if err := config.Load(GlobalConfig, options...); err != nil {
+		return err
+	}
+	return Validate(GlobalConfig)
+}
+
+// Validate checks values that would make monitoring unsafe or unusable.
+func Validate(cfg *AppConfig) error {
+	if cfg == nil {
+		return fmt.Errorf("config must not be nil")
+	}
+	if cfg.CheckInterval <= 0 {
+		return fmt.Errorf("check_interval must be positive")
+	}
+	if cfg.CPUThreshold < 0 || cfg.CPUThreshold > 100 {
+		return fmt.Errorf("cpu_threshold must be between 0 and 100")
+	}
+	if cfg.MemoryThreshold < 0 || cfg.MemoryThreshold > 100 {
+		return fmt.Errorf("memory_threshold must be between 0 and 100")
+	}
+	if cfg.CooldownPeriod < 0 {
+		return fmt.Errorf("cooldown_period must not be negative")
+	}
+	switch strings.ToLower(cfg.LLMProvider) {
+	case "azure", "ollama":
+	default:
+		return fmt.Errorf("llm_provider must be either azure or ollama")
+	}
+	return nil
 }
 
 // GetDefaultConfigPath 기본 설정 파일 경로를 반환합니다. (~/.config/pcam/config.yaml)

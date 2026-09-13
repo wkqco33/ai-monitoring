@@ -23,4 +23,7 @@
 
 - API 키, 봇 토큰 등 비밀 정보는 절대 저장소에 커밋하지 마세요.
 - 설정값은 환경변수 또는 로컬 설정 파일(`~/.config/pcam/config.yaml`)로 관리합니다.
+- `pcam config show`는 API 키와 토큰을 `[REDACTED]`로 표시합니다.
+- 명령줄 API 키는 프로세스 목록에 노출될 수 있으므로 `--azure-key-file` 또는
+  `PCAM_AZURE_API_KEY`를 사용하세요.
 - 실수로 시크릿을 커밋했다면 즉시 해당 키를 회전(rotate)하고 저장소 이력에서 제거합니다.
