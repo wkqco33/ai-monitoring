@@ -1,23 +1,26 @@
-# AGENTS.md — 프로젝트 개발 가이드
+# AGENTS.md — Project Development Guide
 
-이 파일은 이 저장소에서 작업하는 AI 에이전트(및 개발자)를 위한 개발 규칙입니다.
-코드를 변경하거나 기능을 추가할 때 반드시 아래 가이드를 따르세요.
+Rules for AI agents (and developers) working in this repository. Follow this guide
+whenever you change code or add features.
 
-## 프로젝트 개요
+## Project Overview
 
-- **ai-monitoring**: AI 기반 PC 상태 이상 감지 및 분석 도구 (Go).
-- **핵심 패키지**: `cmd`(CLI), `monitor`(상태 수집), `analyzer`(LLM 분석), `notifier`(알림), `config`(설정), `logger`(로깅), `service`(systemd 서비스 관리).
-- **주요 의존성**: `github.com/wkqco33/LLM_client_go`(LLM 클라이언트), `github.com/wkqco33/wcli`(CLI 프레임워크).
+- **ai-monitoring**: AI-based PC health anomaly detection and analysis tool (Go).
+- **Core packages**: `cmd` (CLI), `monitor` (status collection), `analyzer` (LLM analysis),
+  `notifier` (notifications), `config` (configuration), `logger` (logging), `service`
+  (systemd service management).
+- **Main dependencies**: `github.com/wkqco33/LLM_client_go` (LLM client),
+  `github.com/wkqco33/wcli` (CLI framework).
 
-## 필수 개발 워크플로우 (TDD)
+## Required Development Workflow (TDD)
 
-이 프로젝트는 **TDD(테스트 주도 개발)** 방식을 따릅니다.
+This project follows **TDD (test-driven development)**.
 
-1. **먼저 실패하는 테스트를 작성**합니다. 기능/버그 수정은 테스트 코드부터 시작하세요.
-2. 테스트가 통과하도록 **최소한의 구현**을 작성합니다.
-3. 리팩터링하되, 이후 **모든 테스트가 여전히 통과**하는지 확인합니다.
+1. **Write a failing test first.** Start features and bug fixes with test code.
+2. Write the **minimal implementation** to make the test pass.
+3. Refactor and confirm **all tests still pass**.
 
-변경 완료 전에 반드시 아래 명령을 실행하고 모두 통과해야 합니다.
+Before finishing a change, run all of the following and make sure they pass:
 
 ```bash
 task test   # go test ./...
@@ -25,35 +28,40 @@ task fmt    # gofmt
 task vet    # go vet
 ```
 
-테스트 명령 하나라도 실패하면 커밋하지 마세요.
+Do not commit if any test command fails.
 
-## 코드 스타일 규칙
+## Code Style Rules
 
-- Go 표준 `gofmt` 포맷을 반드시 유지합니다. `task fmt`로 자동 정렬하세요.
-- import 순서: 표준 라이브러리 → 외부 → 로컬 패키지(위에서 아래로 그룹). `gofmt`/`goimports`가 처리합니다.
-- `go vet` 경고를 남기지 마세요.
+- Always keep Go's standard `gofmt` formatting; run `task fmt` to format automatically.
+- Import order: standard library → external → local packages (grouped top to bottom).
+  `gofmt`/`goimports` handles this.
+- Leave no `go vet` warnings.
 
-## 주석 규칙
+## Comment Rules
 
-- 주석은 **"왜"를 설명**하는 데 사용하고, "무엇을 하는지"를 장황히 설명하지 마세요.
-- 코드를 그대로 반복하는 중복 주석, 에이전트의 사고 과정/독백, TODO 흔적성 주석은 제거합니다.
-- 관용적인 Go doc 주석(패키지/함수/타입 이름으로 시작)을 사용합니다.
-- 주석은 한국어 또는 영어로 일관되게 작성합니다.
+- Comments in **English**, used to explain **why**, not to restate what the code does.
+- Remove comments that repeat the code, agent thinking/commentary, and leftover TODO notes.
+- Use idiomatic Go doc comments (starting with the package/function/type name).
 
-## 테스트 작성 지침
+## Testing Guidelines
 
-- 핵심 로직(`analyzer`, `monitor`, `config`, `notifier`)에는 단위 테스트를 함께 작성합니다.
-- 테스트는 **결정적(deterministic)**이어야 하며 호스트 환경변수 등 외부 상태에 의존하지 않게 합니다.
-  - 예: `config` 테스트는 `PCAM_*` 환경변수를 정리한 뒤 실행합니다.
-- 외부 시스템(LLM API, OS 알림)은 목(mock) 또는 경계가 분리된 함수로 테스트 가능하게 유지합니다.
+- Write unit tests for core logic (`analyzer`, `monitor`, `config`, `notifier`).
+- Tests must be **deterministic** and must not depend on external state such as host
+  environment variables.
+  - Example: `config` tests clear `PCAM_*` environment variables before running.
+- Keep external systems (LLM API, OS notifications) testable via mocks or boundary-separated
+  functions.
 
-## 커밋 규칙
+## Commit Rules
 
-- 커밋 메시지는 변경 내용을 간결하게 요약합니다 (예: `monitor: process 수집을 임계치 초과 시에만 수행`).
-- 한 커밋은 하나의 논리적 변경 단위로 구성합니다.
-- 빌드 산출물(바이너리), 시크릿, 로컬 설정은 커밋하지 마세요.
+- Commit messages briefly summarize the change as a Korean summary with an English
+  Conventional Commits prefix (e.g. `fix(monitor): ...`).
+- Each commit is one logical unit of change.
+- Do not commit build artifacts (binaries), secrets, or local configuration.
 
-## 금지 사항
+## Prohibitions
 
-- 빌드 산출물(예: `pcam` 바이너리), `.env`, 실제 API 키/토큰을 커밋하지 마세요.
-- 배포용 `ppm.json`의 `bin_name`은 `.github/workflows/release.yml`에서 릴리스 바이너리명으로 사용되므로, 변경 시 릴리스 산출물 이름과 일치시켜야 합니다.
+- Do not commit build artifacts (e.g. the `pcam` binary), `.env`, or real API keys/tokens.
+- The `bin_name` in `ppm.json` is used as the release binary name by
+  `.github/workflows/release.yml`; if you change it, keep it consistent with the release
+  artifact name.
