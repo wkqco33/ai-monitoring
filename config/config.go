@@ -20,7 +20,7 @@ type AppConfig struct {
 	AzureDeployment string        `wconf:"azure_deployment"`
 	LLMProvider     string        `wconf:"llm_provider" default:"azure"`
 	OllamaEndpoint  string        `wconf:"ollama_endpoint" default:"http://localhost:11434"`
-	OllamaModel     string        `wconf:"ollama_model" default:"llama3"`
+	OllamaModel     string        `wconf:"ollama_model" default:"deepseek-v4.1-flash:1214-cloud"`
 	BotToken        string        `wconf:"bot_token"`
 	CooldownPeriod  time.Duration `wconf:"cooldown_period" default:"5m"`
 }

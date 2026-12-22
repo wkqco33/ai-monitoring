@@ -33,7 +33,7 @@ PCAM_AZURE_DEPLOYMENT=gpt-4o
 # Ollama (llm_provider=ollama 일 때 사용)
 # PCAM_LLM_PROVIDER=ollama
 # PCAM_OLLAMA_ENDPOINT=http://localhost:11434
-# PCAM_OLLAMA_MODEL=llama3
+# PCAM_OLLAMA_MODEL=deepseek-v4.1-flash:1214-cloud
 
 PCAM_BOT_TOKEN=
 PCAM_COOLDOWN_PERIOD=5m

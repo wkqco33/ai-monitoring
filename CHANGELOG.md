@@ -12,6 +12,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- Change the default Ollama model to `deepseek-v4.1-flash:1214-cloud` (previously `llama3`).
 - `config show` redacts API keys and tokens.
 - Diagnostic logs are written to stderr; command results remain on stdout.
 - Configuration load failures are reported instead of being silently ignored.
